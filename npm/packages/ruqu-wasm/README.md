@@ -263,3 +263,34 @@ Return shapes:
 ## License
 
 MIT. Source: [github.com/ruvnet/ruqu](https://github.com/ruvnet/ruqu).
+
+## Experimental single amplitude contraction
+
+Use the optional JavaScript module when you want one signed real amplitude from an all zero input. It accepts gate tuples in circuit order. Supported gates are h, x, z, cz, swap and cnot (control first). Output bit q is indexed by qubit q. Measurements, resets, barriers and all other gates are rejected. The standard WASM simulator and its limits stay unchanged.
+
+```js
+import { planAmplitude, basisAmplitude } from '@ruvector/ruqu-wasm/frontier.js';
+
+const gates = [['h', 0], ['h', 2], ['cnot', 0, 1], ['cnot', 2, 3]];
+const { inputPeak, peak } = planAmplitude(4, gates);
+console.log(inputPeak, peak);
+console.log(basisAmplitude(4, gates, Uint8Array.of(1, 1, 0, 0)).toFixed(3));
+```
+
+```text
+3 2
+0.500
+```
+
+Each wire keeps its gate order. Only disjoint gates can move past each other. The planner prioritizes ready gates that close wires and keeps the input order if the alternative increases peak width. Equal widths use the sum of active vector lengths as a tie breaker. This is a deterministic heuristic. A closed output is projected onto the requested bit immediately after its last gate. There is no renormalization. Squaring the resulting amplitude gives the requested probability, subject to floating point rounding and possible underflow.
+
+Planning takes linear time and metadata space in wires plus gates (at most one million each). The amplitude buffer takes 8 × 2^peak bytes and contraction work can be exponential in peak. The optional fourth argument to basisAmplitude accepts maxLive (default 20, range 1 to 24) and strategy ('auto' or 'input'). A plan over budget throws before allocating the amplitude buffer, unless an idle wire already proves a zero output. Input order is available as the third argument to planAmplitude.
+
+Run from the repository root.
+
+```bash
+node --test npm/packages/ruqu-wasm/test/frontier.test.mjs
+node npm/packages/ruqu-wasm/test/bench-frontier.mjs
+```
+
+The benchmark compares both orders using the same JavaScript kernel. Each timed call includes validation, scheduling, allocation and contraction. Fixtures and module imports are outside timing. It alternates routes over 21 batches of eight after five warmup batches. The serial GHZ control admits no reordering. The tests compare signs with a separate dense implementation and probabilities with the packaged WASM engine.
