@@ -38,6 +38,8 @@
     "url": "https://github.com/ruvnet/ruqu/issues"
   },
   "files": [
+    "frontier.js",
+    "frontier.d.ts",
     "ruqu_wasm_bg.wasm",
     "ruqu_wasm.js",
     "ruqu_wasm.d.ts",
